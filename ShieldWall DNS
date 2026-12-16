@@ -1,0 +1,25 @@
+ShieldWall-DNS-Android/
+├── .github/
+│   └── workflows/
+│       └── build-apk.yml
+├── settings.gradle
+├── build.gradle
+├── gradle.properties
+└── app/
+    ├── build.gradle
+    └── src/
+        └── main/
+            ├── AndroidManifest.xml
+            ├── assets/
+            │   ├── blocklist.txt
+            │   └── www/
+            │       └── index.html
+            └── java/
+                └── com/
+                    └── shieldwall/
+                        └── adblock/
+                            ├── MainActivity.kt
+                            ├── ShieldWallVpnService.kt
+                            ├── DnsPacketParser.kt
+                            ├── BlocklistEngine.kt
+                            └── BootReceiver.kt
