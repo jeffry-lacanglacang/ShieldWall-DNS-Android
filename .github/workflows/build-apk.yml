@@ -200,17 +200,27 @@ jobs:
             <meta name="viewport" content="width=device-width, initial-scale=1.0" />
             <title>ShieldWall DNS</title>
             <style>
-              body { margin: 0; font-family: system-ui, sans-serif; background: #090d16; color: #e2e8f0; padding: 20px; }
-              .card { background: #0f172a; border: 1px solid #334155; border-radius: 16px; padding: 18px; margin-bottom: 14px; }
+              body { margin: 0; font-family: system-ui, sans-serif; background: #090d16; color: #e2e8f0; padding: 16px; }
+              .card { background: #0f172a; border: 1px solid #334155; border-radius: 16px; padding: 16px; margin-bottom: 14px; }
               h1 { margin: 0 0 6px; color: #34d399; font-size: 22px; }
-              .sub { font-size: 12px; color: #94a3b8; margin-bottom: 14px; }
-              .btn { width: 100%; padding: 14px; border: 0; border-radius: 12px; font-weight: 700; font-size: 15px; background: #10b981; color: #022c22; }
+              h2 { margin: 0 0 10px; color: #e2e8f0; font-size: 16px; }
+              .sub { font-size: 12px; color: #94a3b8; margin-bottom: 12px; }
+              .btn { width: 100%; padding: 13px; border: 0; border-radius: 12px; font-weight: 700; font-size: 15px; background: #10b981; color: #022c22; }
               .btn.stop { background: #1e293b; color: #34d399; border: 1px solid #10b981; }
               .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
               .stat { background: #020617; border: 1px solid #1e293b; border-radius: 12px; padding: 12px; text-align: center; }
               .stat b { display: block; font-size: 22px; color: #34d399; }
               .stat span { font-size: 11px; color: #94a3b8; }
-              input { width: 100%; box-sizing: border-box; padding: 12px; border-radius: 10px; border: 1px solid #334155; background: #020617; color: #fff; margin-bottom: 10px; font-size: 15px; }
+              input { width: 100%; box-sizing: border-box; padding: 11px 12px; border-radius: 10px; border: 1px solid #334155; background: #020617; color: #fff; margin-bottom: 10px; font-size: 14px; }
+              .domain-list { max-height: 280px; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; }
+              .domain-item { display: flex; align-items: center; justify-content: space-between; background: #020617; border: 1px solid #1e293b; border-radius: 10px; padding: 9px 10px; gap: 8px; }
+              .domain-name { font-size: 13px; color: #e2e8f0; word-break: break-all; flex: 1; }
+              .badge { font-size: 10px; padding: 2px 6px; border-radius: 6px; background: #1e293b; color: #94a3b8; margin-left: 6px; }
+              .badge.custom { background: #083344; color: #22d3ee; }
+              .actions { display: flex; gap: 6px; flex-shrink: 0; }
+              .btn-sm { border: 0; border-radius: 8px; padding: 6px 10px; font-size: 12px; font-weight: 600; }
+              .btn-edit { background: #1e293b; color: #38bdf8; border: 1px solid #334155; }
+              .btn-del { background: #450a0a; color: #fca5a5; border: 1px solid #7f1d1d; }
             </style>
           </head>
           <body>
@@ -228,14 +238,22 @@ jobs:
               <input id="domainInput" placeholder="e.g. ads.example.com" />
               <button id="addBtn" class="btn" style="background:#06b6d4;color:#083344">Add to Blocklist</button>
             </div>
+            <div class="card">
+              <h2>Manage Blocked Domains</h2>
+              <input id="searchInput" placeholder="Search blocked domains..." />
+              <div id="domainList" class="domain-list"></div>
+            </div>
             <script>
               const hasNative = () => typeof window.ShieldWallNative !== 'undefined';
               const toggleBtn = document.getElementById('toggleBtn');
               const statusEl = document.getElementById('status');
               const blockedEl = document.getElementById('blocked');
               const rulesEl = document.getElementById('rules');
+              const domainListEl = document.getElementById('domainList');
+              const searchInput = document.getElementById('searchInput');
+              let cachedDomains = [];
 
-              function refresh() {
+              function refreshStats() {
                 if (!hasNative()) return;
                 const active = window.ShieldWallNative.isVpnActive();
                 statusEl.textContent = active ? 'System VPN: ACTIVE (Background)' : 'System VPN: Stopped';
@@ -245,11 +263,74 @@ jobs:
                 rulesEl.textContent = window.ShieldWallNative.getRuleCount();
               }
 
+              function renderDomains() {
+                const q = searchInput.value.trim().toLowerCase();
+                const filtered = cachedDomains.filter(item => item.domain.includes(q));
+                domainListEl.innerHTML = '';
+                if (!filtered.length) {
+                  domainListEl.innerHTML = '<div class="sub" style="text-align:center;margin:8px 0">No matching domains</div>';
+                  return;
+                }
+                filtered.forEach(item => {
+                  const row = document.createElement('div');
+                  row.className = 'domain-item';
+                  const label = document.createElement('div');
+                  label.className = 'domain-name';
+                  label.textContent = item.domain;
+                  const badge = document.createElement('span');
+                  badge.className = 'badge' + (item.custom ? ' custom' : '');
+                  badge.textContent = item.custom ? 'Custom' : 'Built-in';
+                  label.appendChild(badge);
+
+                  const actions = document.createElement('div');
+                  actions.className = 'actions';
+
+                  const editBtn = document.createElement('button');
+                  editBtn.className = 'btn-sm btn-edit';
+                  editBtn.textContent = 'Edit';
+                  editBtn.onclick = () => {
+                    const updated = prompt('Edit blocked domain:', item.domain);
+                    if (updated !== null && updated.trim() !== '' && hasNative()) {
+                      window.ShieldWallNative.updateDomain(item.domain, updated.trim());
+                      loadDomains();
+                      refreshStats();
+                    }
+                  };
+
+                  const delBtn = document.createElement('button');
+                  delBtn.className = 'btn-sm btn-del';
+                  delBtn.textContent = 'Delete';
+                  delBtn.onclick = () => {
+                    if (hasNative()) {
+                      window.ShieldWallNative.removeDomain(item.domain);
+                      loadDomains();
+                      refreshStats();
+                    }
+                  };
+
+                  actions.appendChild(editBtn);
+                  actions.appendChild(delBtn);
+                  row.appendChild(label);
+                  row.appendChild(actions);
+                  domainListEl.appendChild(row);
+                });
+              }
+
+              function loadDomains() {
+                if (!hasNative()) return;
+                try {
+                  cachedDomains = JSON.parse(window.ShieldWallNative.getDomainsJson());
+                } catch (e) {
+                  cachedDomains = [];
+                }
+                renderDomains();
+              }
+
               toggleBtn.addEventListener('click', () => {
                 if (!hasNative()) return;
                 const active = window.ShieldWallNative.isVpnActive();
                 window.ShieldWallNative.toggleBackgroundVpn(!active);
-                setTimeout(refresh, 400);
+                setTimeout(refreshStats, 400);
               });
 
               document.getElementById('addBtn').addEventListener('click', () => {
@@ -258,11 +339,15 @@ jobs:
                 if (!val || !hasNative()) return;
                 window.ShieldWallNative.syncCustomDomain(val);
                 input.value = '';
-                refresh();
+                loadDomains();
+                refreshStats();
               });
 
-              setInterval(refresh, 1000);
-              refresh();
+              searchInput.addEventListener('input', renderDomains);
+
+              setInterval(refreshStats, 1000);
+              refreshStats();
+              loadDomains();
             </script>
           </body>
           </html>
@@ -272,40 +357,110 @@ jobs:
           package com.shieldwall.adblock
 
           import android.content.Context
+          import org.json.JSONArray
+          import org.json.JSONObject
           import java.util.concurrent.ConcurrentHashMap
           import java.util.concurrent.atomic.AtomicLong
 
           object BlocklistEngine {
+              private const val PREFS_NAME = "shieldwall_prefs"
+              private const val KEY_CUSTOM = "custom_domains"
+              private const val KEY_DISABLED = "disabled_domains"
+
+              private val builtInDomains = ConcurrentHashMap.newKeySet<String>()
+              private val customDomains = ConcurrentHashMap.newKeySet<String>()
+              private val disabledDomains = ConcurrentHashMap.newKeySet<String>()
               private val exactBlocked = ConcurrentHashMap.newKeySet<String>()
+
               val blockedCounter = AtomicLong(0L)
               @Volatile private var loaded = false
+
+              private fun normalize(domain: String): String {
+                  return domain.trim().lowercase()
+                      .removePrefix("http://")
+                      .removePrefix("https://")
+                      .substringBefore("/")
+                      .trimEnd('.')
+              }
+
+              private fun rebuildActiveSet() {
+                  exactBlocked.clear()
+                  builtInDomains.forEach { if (!disabledDomains.contains(it)) exactBlocked.add(it) }
+                  customDomains.forEach { exactBlocked.add(it) }
+              }
+
+              private fun savePrefs(context: Context) {
+                  val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+                  prefs.edit()
+                      .putStringSet(KEY_CUSTOM, HashSet(customDomains))
+                      .putStringSet(KEY_DISABLED, HashSet(disabledDomains))
+                      .apply()
+              }
 
               fun ensureLoaded(context: Context) {
                   if (loaded) return
                   synchronized(this) {
                       if (loaded) return
                       context.assets.open("blocklist.txt").bufferedReader().useLines { lines ->
-                          lines.map { it.trim().lowercase() }
+                          lines.map { normalize(it) }
                               .filter { it.isNotEmpty() && !it.startsWith("#") }
-                              .forEach { exactBlocked.add(it) }
+                              .forEach { builtInDomains.add(it) }
                       }
-                      val prefs = context.getSharedPreferences("shieldwall_prefs", Context.MODE_PRIVATE)
-                      prefs.getStringSet("custom_domains", emptySet())?.forEach {
-                          exactBlocked.add(it.trim().lowercase())
+                      val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+                      prefs.getStringSet(KEY_CUSTOM, emptySet())?.forEach {
+                          val clean = normalize(it)
+                          if (clean.isNotEmpty()) customDomains.add(clean)
                       }
+                      prefs.getStringSet(KEY_DISABLED, emptySet())?.forEach {
+                          val clean = normalize(it)
+                          if (clean.isNotEmpty()) disabledDomains.add(clean)
+                      }
+                      rebuildActiveSet()
                       loaded = true
                   }
               }
 
               fun addCustomDomain(context: Context, domain: String) {
-                  val clean = domain.trim().lowercase()
-                      .removePrefix("http://").removePrefix("https://").substringBefore("/")
+                  val clean = normalize(domain)
                   if (clean.isEmpty()) return
-                  exactBlocked.add(clean)
-                  val prefs = context.getSharedPreferences("shieldwall_prefs", Context.MODE_PRIVATE)
-                  val updated = HashSet(prefs.getStringSet("custom_domains", emptySet()) ?: emptySet())
-                  updated.add(clean)
-                  prefs.edit().putStringSet("custom_domains", updated).apply()
+                  disabledDomains.remove(clean)
+                  if (!builtInDomains.contains(clean)) {
+                      customDomains.add(clean)
+                  }
+                  rebuildActiveSet()
+                  savePrefs(context)
+              }
+
+              fun updateDomain(context: Context, oldDomain: String, newDomain: String) {
+                  val oldClean = normalize(oldDomain)
+                  val newClean = normalize(newDomain)
+                  if (oldClean.isEmpty() || newClean.isEmpty()) return
+                  removeDomain(context, oldClean)
+                  addCustomDomain(context, newClean)
+              }
+
+              fun removeDomain(context: Context, domain: String) {
+                  val clean = normalize(domain)
+                  if (clean.isEmpty()) return
+                  customDomains.remove(clean)
+                  if (builtInDomains.contains(clean)) {
+                      disabledDomains.add(clean)
+                  }
+                  rebuildActiveSet()
+                  savePrefs(context)
+              }
+
+              fun getDomainsJson(): String {
+                  val arr = JSONArray()
+                  val sortedCustom = customDomains.toList().sorted()
+                  val sortedBuiltIn = builtInDomains.filter { !disabledDomains.contains(it) && !customDomains.contains(it) }.sorted()
+                  sortedCustom.forEach {
+                      arr.put(JSONObject().put("domain", it).put("custom", true))
+                  }
+                  sortedBuiltIn.forEach {
+                      arr.put(JSONObject().put("domain", it).put("custom", false))
+                  }
+                  return arr.toString()
               }
 
               fun isBlocked(hostname: String): Boolean {
@@ -623,6 +778,19 @@ jobs:
                   fun syncCustomDomain(domain: String) {
                       BlocklistEngine.addCustomDomain(this@MainActivity, domain)
                   }
+
+                  @JavascriptInterface
+                  fun updateDomain(oldDomain: String, newDomain: String) {
+                      BlocklistEngine.updateDomain(this@MainActivity, oldDomain, newDomain)
+                  }
+
+                  @JavascriptInterface
+                  fun removeDomain(domain: String) {
+                      BlocklistEngine.removeDomain(this@MainActivity, domain)
+                  }
+
+                  @JavascriptInterface
+                  fun getDomainsJson(): String = BlocklistEngine.getDomainsJson()
 
                   @JavascriptInterface
                   fun getBlockedCount(): Long = BlocklistEngine.blockedCounter.get()
