@@ -146,6 +146,7 @@ jobs:
           EOF
 
           cat <<'EOF' > app/src/main/assets/blocklist.txt
+          # Standard ad & tracking networks
           doubleclick.net
           googlesyndication.com
           googleadservices.com
@@ -163,6 +164,32 @@ jobs:
           adjust.com
           appsflyer.com
           branch.io
+          # Pop-up, pop-under & redirect ad networks
+          popads.net
+          popcash.net
+          propellerads.com
+          adsterra.com
+          highperformanceformat.com
+          profitablecpmrate.com
+          effectivemeasure.net
+          hilltopads.net
+          exoclick.com
+          juicyads.com
+          clickadu.com
+          adcash.com
+          trafficjunky.net
+          popunder.net
+          popmyads.com
+          revcontent.com
+          mgid.com
+          zeropark.com
+          richpush.co
+          pushnami.com
+          onesignal.com
+          monetag.com
+          onclkds.com
+          acscdn.com
+          al5sm.com
           EOF
 
           cat <<'EOF' > app/src/main/assets/www/index.html
@@ -193,8 +220,8 @@ jobs:
               <button id="toggleBtn" class="btn">Enable System Shield</button>
             </div>
             <div class="card grid">
-              <div class="stat"><b id="blocked">0</b><span>Ads Blocked</span></div>
-              <div class="stat"><b id="rules">17</b><span>Active Rules</span></div>
+              <div class="stat"><b id="blocked">0</b><span>Ads & Pop-ups Blocked</span></div>
+              <div class="stat"><b id="rules">42</b><span>Active Rules</span></div>
             </div>
             <div class="card">
               <div class="sub">Block Custom Domain Across All Apps</div>
@@ -490,7 +517,7 @@ jobs:
                   val openApp = PendingIntent.getActivity(this, 0, Intent(this, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
                   return Notification.Builder(this, CHANNEL_ID)
                       .setContentTitle("ShieldWall AdBlock Active")
-                      .setContentText("Filtering ads & trackers across all apps")
+                      .setContentText("Filtering ads, pop-ups & trackers across all apps")
                       .setSmallIcon(android.R.drawable.ic_lock_lock)
                       .setContentIntent(openApp)
                       .setOngoing(true)
