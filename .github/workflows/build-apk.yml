@@ -108,7 +108,7 @@ jobs:
                   android:allowBackup="true"
                   android:label="ShieldWall DNS"
                   android:supportsRtl="true"
-                  android:theme="@android:style/Theme.DeviceDefault.NoActionBar">
+                  android:theme="@style/Theme.AppCompat.DayNight.NoActionBar">
 
                   <activity
                       android:name=".MainActivity"
