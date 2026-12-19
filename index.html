@@ -416,6 +416,68 @@
             outline-offset: -2px;
             background-color: rgba(59, 130, 246, 0.16) !important;
         }
+
+        /* Landscape & short-height viewport fixes (phones in landscape, 1280x720/short desktop windows) */
+        #launch-screen {
+            justify-content: flex-start !important;
+        }
+        #launch-screen > div {
+            margin: auto !important;
+        }
+        @media (max-height: 540px) {
+            #launch-screen {
+                padding: 12px !important;
+            }
+            #launch-screen > div {
+                padding: 16px 20px !important;
+            }
+            #launch-screen > div > * + * {
+                margin-top: 12px !important;
+            }
+            #left-sidebar > div:first-child {
+                padding: 6px 8px !important;
+            }
+            #left-sidebar > div:last-child {
+                display: none !important;
+            }
+            #palette-container {
+                padding: 6px 8px !important;
+            }
+            #properties-panel {
+                top: calc(var(--header-bottom) + 4px) !important;
+                max-height: calc(100% - var(--header-bottom) - var(--safe-bottom) - 28px) !important;
+            }
+            #properties-panel > div:first-child {
+                padding: 6px 10px !important;
+            }
+            #prop-fields-container {
+                padding: 8px 10px !important;
+            }
+            #prop-footer-actions {
+                padding: 6px 10px !important;
+            }
+            #prop-footer-actions .touch-target {
+                min-height: 32px !important;
+                padding-top: 4px !important;
+                padding-bottom: 4px !important;
+            }
+            #floating-quick-actions,
+            #wire-drawing-actions,
+            #live-probe-hud {
+                bottom: 8px !important;
+            }
+            #text-annotation-modal,
+            #ownership-verify-modal {
+                align-items: flex-start !important;
+                padding-top: max(12px, var(--safe-top)) !important;
+                padding-bottom: max(12px, var(--safe-bottom)) !important;
+            }
+        }
+        @media (max-width: 767px) {
+            #left-sidebar {
+                left: var(--safe-left, 0px) !important;
+            }
+        }
     </style>
 </head>
 <body class="bg-slate-50 text-slate-900 dark:bg-cad-bgDark dark:text-slate-100 flex flex-col overflow-hidden transition-colors duration-150">
