@@ -66,12 +66,8 @@
         html, body {
             margin: 0;
             padding: 0;
-            position: fixed;
-            inset: 0;
             width: 100%;
             height: 100%;
-            height: 100vh;
-            height: 100dvh;
             max-width: 100%;
             max-height: 100%;
             overflow: hidden;
@@ -81,6 +77,11 @@
             color: #f1f5f9;
         }
         body {
+            position: fixed;
+            top: 0;
+            right: 0;
+            bottom: 0;
+            left: 0;
             display: flex;
             flex-direction: column;
             min-width: 0;
@@ -95,14 +96,76 @@
             max-width: 100%;
         }
         header {
+            flex: 0 0 auto;
             width: 100%;
+            display: flex;
+            flex-wrap: nowrap;
+            align-items: center;
+            justify-content: space-between;
             overflow-x: auto;
             overflow-y: hidden;
         }
         #workspace-area {
             flex: 1 1 0%;
+            height: 0;
             min-width: 0;
             min-height: 0;
+            width: 100%;
+            display: flex;
+            flex-direction: row;
+            position: relative;
+            overflow: hidden;
+        }
+        #left-sidebar {
+            position: absolute;
+            top: 0;
+            left: 0;
+            bottom: 0;
+            width: 260px;
+            max-width: 82%;
+            height: 100%;
+            max-height: 100%;
+            min-width: 0;
+            min-height: 0;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            flex: 0 0 260px;
+            z-index: 25;
+        }
+        #left-sidebar.hidden {
+            display: none !important;
+        }
+        @media (min-width: 768px) {
+            #left-sidebar {
+                position: relative !important;
+                top: auto !important;
+                left: auto !important;
+                bottom: auto !important;
+                width: 260px !important;
+                min-width: 260px !important;
+                max-width: 260px !important;
+                flex: 0 0 260px !important;
+                height: 100% !important;
+                max-height: 100% !important;
+            }
+        }
+        #palette-container {
+            flex: 1 1 0% !important;
+            height: 0 !important;
+            min-height: 0 !important;
+            min-width: 0 !important;
+            overflow-y: auto !important;
+            overflow-x: hidden !important;
+            padding: 10px;
+        }
+        .palette-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 8px;
+        }
+        .palette-grid > button {
+            min-width: 0;
             width: 100%;
             overflow: hidden;
         }
@@ -113,16 +176,24 @@
             min-height: 0;
             width: 100%;
             height: 100%;
+            max-width: 100%;
+            max-height: 100%;
             overflow: hidden;
         }
         #cad-canvas {
             position: absolute;
-            inset: 0;
+            top: 0;
+            left: 0;
             display: block;
             width: 100%;
             height: 100%;
             max-width: 100%;
             max-height: 100%;
+        }
+        footer {
+            flex: 0 0 auto;
+            width: 100%;
+            overflow: hidden;
         }
         #menu-file {
             position: fixed !important;
@@ -132,10 +203,22 @@
             margin-top: 0 !important;
             max-height: calc(100% - var(--header-bottom) - var(--safe-bottom) - 12px) !important;
             max-width: calc(100% - 16px) !important;
+            overflow-y: auto !important;
         }
         #launch-screen {
+            position: fixed;
+            top: 0;
+            right: 0;
+            bottom: 0;
+            left: 0;
             overflow-y: auto;
             max-height: 100%;
+        }
+        #properties-panel {
+            position: fixed !important;
+            right: 12px;
+            max-width: calc(100% - 24px);
+            overflow: hidden;
         }
         svg {
             max-width: 100%;
@@ -150,6 +233,10 @@
         .w-9 { width: 2.25rem; } .h-9 { height: 2.25rem; }
         .w-14 { width: 3.5rem; } .h-14 { height: 3.5rem; }
         .min-w-0 { min-width: 0; } .min-h-0 { min-height: 0; }
+        .grid { display: grid; }
+        .grid-cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        .grid-cols-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+        .grid-cols-5 { grid-template-columns: repeat(5, minmax(0, 1fr)); }
         .hidden { display: none !important; }
         .flex { display: flex; }
         .flex-col { flex-direction: column; }
@@ -190,16 +277,64 @@
             padding-left: 8px;
             padding-right: 8px;
         }
-        @media (max-width: 767px) {
-            #menu-file {
-                top: var(--header-bottom) !important;
-                max-height: calc(100dvh - var(--header-bottom) - var(--safe-bottom) - 12px) !important;
-            }
-        }
         #properties-panel {
-            top: calc(var(--header-bottom) + 6px);
-            max-height: calc(100% - var(--header-bottom) - var(--safe-bottom) - 16px);
-            max-height: calc(100dvh - var(--header-bottom) - var(--safe-bottom) - 16px);
+            position: fixed !important;
+            top: calc(var(--header-bottom) + 6px) !important;
+            right: max(12px, var(--safe-right)) !important;
+            left: auto !important;
+            width: 320px !important;
+            max-width: calc(100% - 24px) !important;
+            max-height: calc(100% - var(--header-bottom) - var(--safe-bottom) - 36px) !important;
+            display: flex;
+            flex-direction: column;
+            min-height: 0 !important;
+            min-width: 0 !important;
+            overflow: hidden !important;
+        }
+        #properties-panel.hidden {
+            display: none !important;
+        }
+        #properties-panel > div:first-child,
+        #prop-footer-actions {
+            flex: 0 0 auto !important;
+        }
+        #prop-fields-container,
+        #prop-empty-state {
+            flex: 1 1 auto !important;
+            min-height: 0 !important;
+            min-width: 0 !important;
+            overflow-y: auto !important;
+            overflow-x: hidden !important;
+        }
+        #prop-fields-container.hidden,
+        #prop-empty-state.hidden,
+        #prop-footer-actions.hidden {
+            display: none !important;
+        }
+        #canvas-context-menu {
+            max-width: calc(100% - 16px) !important;
+            max-height: calc(100% - 16px) !important;
+            overflow-y: auto !important;
+        }
+        #live-probe-hud,
+        #toast-banner,
+        #alert-banner,
+        #sim-banner,
+        #wire-drawing-actions,
+        #floating-quick-actions {
+            max-width: calc(100% - 24px) !important;
+            box-sizing: border-box;
+        }
+        #text-annotation-modal,
+        #ownership-verify-modal {
+            position: fixed !important;
+            top: 0 !important;
+            right: 0 !important;
+            bottom: 0 !important;
+            left: 0 !important;
+            max-width: 100% !important;
+            max-height: 100% !important;
+            overflow-y: auto !important;
         }
         #launch-screen {
             padding-top: max(1.5rem, var(--safe-top));
@@ -374,7 +509,7 @@
                     <svg class="w-5 h-5 sm:w-4 sm:h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 5v.01M12 12v.01M12 19v.01M12 6a1 1 0 110-2 1 1 0 010 2zm0 7a1 1 0 110-2 1 1 0 010 2zm0 7a1 1 0 110-2 1 1 0 010 2z"/></svg>
                     <span class="hidden lg:inline">File</span>
                 </button>
-                <div id="menu-file" class="hidden fixed md:absolute right-2 md:right-0 top-[44px] md:top-auto md:mt-1.5 w-64 max-h-[82dvh] overflow-y-auto bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-700 p-2 z-50 space-y-1">
+                <div id="menu-file" class="hidden fixed md:absolute right-2 md:right-0 top-[44px] md:top-auto md:mt-1.5 w-64 max-h-[82%] overflow-y-auto bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-700 p-2 z-50 space-y-1">
                     <div class="px-2 py-1 text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">Starter Circuit Templates</div>
                     <button type="button" data-template="dol" class="tpl-btn touch-target w-full flex items-center justify-between text-left px-3 py-1.5 rounded-xl text-xs font-semibold bg-blue-50/70 dark:bg-blue-950/50 text-blue-900 dark:text-blue-200 hover:bg-blue-100 dark:hover:bg-blue-900/60">
                         <span>1. Direct-On-Line (DOL)</span>
@@ -536,7 +671,7 @@
         </main>
 
         <!-- FIXED FLOATING PROPERTIES INSPECTOR -->
-        <aside id="properties-panel" class="hidden fixed right-2 sm:right-4 top-[46px] sm:top-[56px] w-[min(320px,92vw)] max-h-[calc(100dvh-86px)] bg-white dark:bg-slate-900 text-slate-900 dark:text-white border border-slate-300 dark:border-slate-600 rounded-2xl flex-col z-40 shrink-0 shadow-2xl overflow-hidden">
+        <aside id="properties-panel" class="hidden fixed right-2 sm:right-4 top-[46px] sm:top-[56px] w-[min(320px,92vw)] max-h-[calc(100%-86px)] bg-white dark:bg-slate-900 text-slate-900 dark:text-white border border-slate-300 dark:border-slate-600 rounded-2xl flex-col z-40 shrink-0 shadow-2xl overflow-hidden">
             <div class="p-3.5 border-b border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950/80 flex items-center justify-between gap-2 select-none">
                 <div class="min-w-0 flex-1">
                     <div class="flex items-center gap-2">
@@ -6813,7 +6948,7 @@ function renderPalette(filterText = '') {
         section.appendChild(header);
 
         const grid = document.createElement('div');
-        grid.className = 'grid grid-cols-2 gap-2';
+        grid.className = 'palette-grid grid grid-cols-2 gap-2';
 
         for (const [typeKey, def] of items) {
             const card = document.createElement('button');
@@ -6994,6 +7129,8 @@ window.addEventListener('load', () => {
     pushHistory();
 
     resizeCanvas();
+    setTimeout(resizeCanvas, 150);
+    setTimeout(resizeCanvas, 500);
     window.addEventListener('resize', resizeCanvas);
     window.addEventListener('orientationchange', () => setTimeout(resizeCanvas, 120));
     if (window.visualViewport) {
