@@ -1,4 +1,4 @@
-name: Build Windows EXE (Gradle)
+name: Build Desktop EXE (Gradle)
 
 on:
   push:
@@ -6,251 +6,99 @@ on:
   workflow_dispatch:
 
 jobs:
-  build-exe:
+  build-windows-exe:
     runs-on: windows-latest
 
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Setup JDK 21 (Temurin)
+      - name: Set up JDK 21 (with JavaFX & jpackage)
         uses: actions/setup-java@v4
         with:
-          distribution: temurin
+          distribution: 'temurin'
           java-version: '21'
 
-      - name: Setup Gradle 8.7 (no wrapper needed)
+      - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
-        with:
-          gradle-version: '8.7'
 
-      - name: Install WiX Toolset (for .exe installer)
+      - name: Scaffold Gradle JavaFX WebView Wrapper
         shell: pwsh
         run: |
-          if (-not (Get-Command candle.exe -ErrorAction SilentlyContinue)) {
-            choco install wixtoolset -y --no-progress
-            $wixBin = "${env:WIX}bin"
-            if (Test-Path $wixBin) {
-              "$wixBin" | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
-            } else {
-              "C:\Program Files (x86)\WiX Toolset v3.11\bin" | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
-            }
-          }
+          New-Item -ItemType Directory -Force -Path "src/main/java/com/app" | Out-Null
+          New-Item -ItemType Directory -Force -Path "src/main/resources" | Out-Null
 
-      - name: Convert icon.png to multi-size icon.ico
-        shell: pwsh
-        run: |
-          if (Test-Path "icon.ico") {
-            Write-Host "Using existing icon.ico from repository."
-            Copy-Item "icon.ico" "desktop-icon.ico" -Force
-          } elseif (Test-Path "icon.png") {
-            Write-Host "Converting icon.png to multi-size desktop-icon.ico..."
-            Add-Type -AssemblyName System.Drawing
-            $src = [System.Drawing.Image]::FromFile((Resolve-Path "icon.png").Path)
-            $sizes = @(16, 32, 48, 64, 128, 256)
-            $pngChunks = New-Object System.Collections.Generic.List[byte[]]
+          # Copy index.html into resources
+          Copy-Item -Path "index.html" -Destination "src/main/resources/index.html" -Force
 
-            foreach ($sz in $sizes) {
-              $bmp = New-Object System.Drawing.Bitmap $sz, $sz
-              $g = [System.Drawing.Graphics]::FromImage($bmp)
-              $g.InterpolationMode = [System.Drawing.Drawing2D.InterpolationMode]::HighQualityBicubic
-              $g.SmoothingMode = [System.Drawing.Drawing2D.SmoothingMode]::HighQuality
-              $g.PixelOffsetMode = [System.Drawing.Drawing2D.PixelOffsetMode]::HighQuality
-              $g.Clear([System.Drawing.Color]::Transparent)
-              $g.DrawImage($src, 0, 0, $sz, $sz)
-              $g.Dispose()
-
-              $ms = New-Object System.IO.MemoryStream
-              $bmp.Save($ms, [System.Drawing.Imaging.ImageFormat]::Png)
-              $pngChunks.Add($ms.ToArray())
-              $ms.Dispose()
-              $bmp.Dispose()
-            }
-            $src.Dispose()
-
-            $fs = [System.IO.File]::Create((Join-Path (Get-Location) "desktop-icon.ico"))
-            $bw = New-Object System.IO.BinaryWriter $fs
-            # ICO header
-            $bw.Write([uint16]0)
-            $bw.Write([uint16]1)
-            $bw.Write([uint16]$sizes.Count)
-
-            $offset = 6 + (16 * $sizes.Count)
-            for ($i = 0; $i -lt $sizes.Count; $i++) {
-              $sz = $sizes[$i]
-              $data = $pngChunks[$i]
-              $dim = if ($sz -ge 256) { [byte]0 } else { [byte]$sz }
-              $bw.Write($dim)
-              $bw.Write($dim)
-              $bw.Write([byte]0)
-              $bw.Write([byte]0)
-              $bw.Write([uint16]1)
-              $bw.Write([uint16]32)
-              $bw.Write([uint32]$data.Length)
-              $bw.Write([uint32]$offset)
-              $offset += $data.Length
-            }
-            foreach ($data in $pngChunks) {
-              $bw.Write($data)
-            }
-            $bw.Close()
-            $fs.Close()
-            Write-Host "Created desktop-icon.ico successfully."
-          } else {
-            Write-Host "No icon.png or icon.ico found; proceeding with default icon."
-          }
-
-      - name: Generate Gradle project & JavaFX WebView wrapper
-        shell: pwsh
-        run: |
-          $proj = "desktop-build"
-          New-Item -ItemType Directory -Force -Path "$proj/src/main/java/com/jeffry/mcs" | Out-Null
-          New-Item -ItemType Directory -Force -Path "$proj/src/main/resources" | Out-Null
-
-          if (-not (Test-Path "index.html")) {
-            throw "index.html not found in repository root."
-          }
-          Copy-Item "index.html" "$proj/src/main/resources/index.html" -Force
-
-          if (Test-Path "icon.png") {
-            Copy-Item "icon.png" "$proj/src/main/resources/icon.png" -Force
-          }
-
-          @'
+          # Generate settings.gradle
+          @"
           rootProject.name = 'MotorControlSimulator'
-          '@ | Set-Content -Path "$proj/settings.gradle" -Encoding UTF8
+          "@ | Set-Content -Path "settings.gradle" -Encoding UTF8
 
-          @'
+          # Generate build.gradle
+          @"
           plugins {
-              id 'java'
+              id 'application'
+              id 'org.openjfx.javafxplugin' version '0.1.0'
           }
-
-          group = 'com.jeffry.mcs'
-          version = '1.0.0'
 
           repositories {
               mavenCentral()
           }
 
-          def jfxVersion = '21.0.5'
-
-          dependencies {
-              implementation "org.openjfx:javafx-base:${jfxVersion}:win"
-              implementation "org.openjfx:javafx-graphics:${jfxVersion}:win"
-              implementation "org.openjfx:javafx-controls:${jfxVersion}:win"
-              implementation "org.openjfx:javafx-media:${jfxVersion}:win"
-              implementation "org.openjfx:javafx-web:${jfxVersion}:win"
+          javafx {
+              version = '21'
+              modules = [ 'javafx.controls', 'javafx.web' ]
           }
 
-          java {
-              sourceCompatibility = JavaVersion.VERSION_21
-              targetCompatibility = JavaVersion.VERSION_21
+          application {
+              mainClass = 'com.app.Main'
+              applicationDefaultJvmArgs = [
+                  '-Dprism.allowhidpi=true',
+                  '-Dglass.win.uiScale=1.0'
+              ]
           }
 
           jar {
-              archiveFileName = 'app.jar'
               manifest {
-                  attributes 'Main-Class': 'com.jeffry.mcs.Launcher'
+                  attributes 'Main-Class': 'com.app.Main'
               }
           }
+          "@ | Set-Content -Path "build.gradle" -Encoding UTF8
 
-          tasks.register('prepareJpackageInput', Copy) {
-              dependsOn jar
-              from configurations.runtimeClasspath
-              from jar.archiveFile
-              into layout.buildDirectory.dir('jpackage-input')
-          }
-          '@ | Set-Content -Path "$proj/build.gradle" -Encoding UTF8
-
-          @'
-          package com.jeffry.mcs;
-
-          public class Launcher {
-              public static void main(String[] args) {
-                  App.main(args);
-              }
-          }
-          '@ | Set-Content -Path "$proj/src/main/java/com/jeffry/mcs/Launcher.java" -Encoding UTF8
-
-          @'
-          package com.jeffry.mcs;
+          # Generate Main.java (opens maximized, fits any desktop display)
+          @"
+          package com.app;
 
           import javafx.application.Application;
+          import javafx.geometry.Rectangle2D;
           import javafx.scene.Scene;
-          import javafx.scene.control.Alert;
-          import javafx.scene.control.ButtonType;
-          import javafx.scene.control.TextInputDialog;
-          import javafx.scene.image.Image;
           import javafx.scene.web.WebEngine;
           import javafx.scene.web.WebView;
+          import javafx.stage.Screen;
           import javafx.stage.Stage;
-
-          import java.io.File;
-          import java.io.InputStream;
           import java.net.URL;
-          import java.util.Optional;
 
-          public class App extends Application {
+          public class Main extends Application {
               @Override
               public void start(Stage stage) {
                   WebView webView = new WebView();
                   WebEngine engine = webView.getEngine();
                   engine.setJavaScriptEnabled(true);
 
-                  // Persist localStorage (auto-save, theme preference) across app restarts
-                  String localAppData = System.getenv("LOCALAPPDATA");
-                  if (localAppData != null && !localAppData.isEmpty()) {
-                      File dataDir = new File(localAppData, "MotorControlSimulator/webview");
-                      if (dataDir.exists() || dataDir.mkdirs()) {
-                          engine.setUserDataDirectory(dataDir);
-                      }
+                  URL htmlUrl = getClass().getResource("/index.html");
+                  if (htmlUrl != null) {
+                      engine.load(htmlUrl.toExternalForm());
                   }
 
-                  engine.setOnAlert(event -> {
-                      Alert alert = new Alert(Alert.AlertType.INFORMATION);
-                      alert.setTitle("Motor Control Simulator");
-                      alert.setHeaderText(null);
-                      alert.setContentText(event.getData());
-                      alert.showAndWait();
-                  });
+                  Rectangle2D bounds = Screen.getPrimary().getVisualBounds();
+                  Scene scene = new Scene(webView, bounds.getWidth(), bounds.getHeight());
 
-                  engine.setConfirmHandler(message -> {
-                      Alert alert = new Alert(Alert.AlertType.CONFIRMATION);
-                      alert.setTitle("Confirm");
-                      alert.setHeaderText(null);
-                      alert.setContentText(message);
-                      Optional<ButtonType> result = alert.showAndWait();
-                      return result.isPresent() && result.get() == ButtonType.OK;
-                  });
-
-                  engine.setPromptHandler(param -> {
-                      TextInputDialog dialog = new TextInputDialog(param.getDefaultValue());
-                      dialog.setTitle("Input");
-                      dialog.setHeaderText(null);
-                      dialog.setContentText(param.getMessage());
-                      Optional<String> result = dialog.showAndWait();
-                      return result.orElse(null);
-                  });
-
-                  try (InputStream iconStream = App.class.getResourceAsStream("/icon.png")) {
-                      if (iconStream != null) {
-                          stage.getIcons().add(new Image(iconStream));
-                      }
-                  } catch (Exception ignored) {
-                  }
-
-                  URL page = App.class.getResource("/index.html");
-                  if (page != null) {
-                      engine.load(page.toExternalForm());
-                  } else {
-                      engine.loadContent("<h2>index.html not found inside app bundle.</h2>");
-                  }
-
-                  Scene scene = new Scene(webView, 1280, 800);
                   stage.setTitle("Motor Control Simulator");
                   stage.setScene(scene);
-                  stage.setMinWidth(800);
-                  stage.setMinHeight(600);
+                  stage.setResizable(true);
+                  stage.setMaximized(true);
                   stage.show();
               }
 
@@ -258,61 +106,30 @@ jobs:
                   launch(args);
               }
           }
-          '@ | Set-Content -Path "$proj/src/main/java/com/jeffry/mcs/App.java" -Encoding UTF8
+          "@ | Set-Content -Path "src/main/java/com/app/Main.java" -Encoding UTF8
 
-      - name: Build JAR & collect JavaFX runtime libraries
-        working-directory: desktop-build
-        run: gradle prepareJpackageInput --no-daemon
+      - name: Build JAR & Runtime Dependencies with Gradle
+        shell: pwsh
+        run: gradle installDist --no-daemon
 
-      - name: Package Windows EXE (Portable & Installer)
+      - name: Package Windows .exe with jpackage
         shell: pwsh
         run: |
-          $inputDir = "desktop-build/build/jpackage-input"
-          $outDir   = "desktop-build/build/dist"
-          New-Item -ItemType Directory -Force -Path $outDir | Out-Null
-
-          $iconArgs = @()
-          if (Test-Path "desktop-icon.ico") {
-            $iconArgs = @("--icon", (Resolve-Path "desktop-icon.ico").Path)
-          }
-
-          # 1. Portable folder with MotorControlSimulator.exe
-          jpackage `
-            --type app-image `
-            --name "MotorControlSimulator" `
-            --app-version "1.0.0" `
-            --vendor "Jeffry Lacanglacang" `
-            --input $inputDir `
-            --main-jar "app.jar" `
-            --main-class "com.jeffry.mcs.Launcher" `
-            --dest "$outDir/portable" `
-            @iconArgs
-
-          Compress-Archive `
-            -Path "$outDir/portable/MotorControlSimulator/*" `
-            -DestinationPath "$outDir/MotorControlSimulator-portable.zip" `
-            -Force
-
-          # 2. Windows Setup Installer (.exe)
+          New-Item -ItemType Directory -Force -Path "dist" | Out-Null
           jpackage `
             --type exe `
             --name "MotorControlSimulator" `
-            --app-version "1.0.0" `
-            --vendor "Jeffry Lacanglacang" `
-            --input $inputDir `
-            --main-jar "app.jar" `
-            --main-class "com.jeffry.mcs.Launcher" `
-            --dest "$outDir/installer" `
+            --input "build/install/MotorControlSimulator/lib" `
+            --main-jar "MotorControlSimulator.jar" `
+            --main-class "com.app.Main" `
+            --dest "dist" `
+            --java-options "-Dprism.allowhidpi=true" `
             --win-dir-chooser `
             --win-menu `
-            --win-shortcut `
-            @iconArgs
+            --win-shortcut
 
-      - name: Upload EXE artifacts
+      - name: Upload EXE Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: MotorControlSimulator-Windows
-          path: |
-            desktop-build/build/dist/installer/*.exe
-            desktop-build/build/dist/MotorControlSimulator-portable.zip
-          if-no-files-found: error
+          name: MotorControlSimulator-Windows-EXE
+          path: dist/*.exe
