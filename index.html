@@ -66,9 +66,14 @@
         html, body {
             margin: 0;
             padding: 0;
+            position: fixed;
+            inset: 0;
             width: 100%;
+            height: 100%;
+            height: 100vh;
             height: 100dvh;
-            min-height: 100dvh;
+            max-width: 100%;
+            max-height: 100%;
             overflow: hidden;
             overscroll-behavior: none;
             font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
@@ -76,10 +81,75 @@
             color: #f1f5f9;
         }
         body {
+            display: flex;
+            flex-direction: column;
+            min-width: 0;
+            min-height: 0;
             padding-top: var(--safe-top);
             padding-left: var(--safe-left);
             padding-right: var(--safe-right);
         }
+        header, footer, main, aside {
+            min-width: 0;
+            min-height: 0;
+            max-width: 100%;
+        }
+        header {
+            width: 100%;
+            overflow-x: auto;
+            overflow-y: hidden;
+        }
+        #workspace-area {
+            flex: 1 1 0%;
+            min-width: 0;
+            min-height: 0;
+            width: 100%;
+            overflow: hidden;
+        }
+        #canvas-wrapper {
+            position: relative;
+            flex: 1 1 0%;
+            min-width: 0;
+            min-height: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+        }
+        #cad-canvas {
+            position: absolute;
+            inset: 0;
+            display: block;
+            width: 100%;
+            height: 100%;
+            max-width: 100%;
+            max-height: 100%;
+        }
+        #menu-file {
+            position: fixed !important;
+            top: calc(var(--header-bottom) + 4px) !important;
+            right: max(8px, var(--safe-right)) !important;
+            left: auto !important;
+            margin-top: 0 !important;
+            max-height: calc(100% - var(--header-bottom) - var(--safe-bottom) - 12px) !important;
+            max-width: calc(100% - 16px) !important;
+        }
+        #launch-screen {
+            overflow-y: auto;
+            max-height: 100%;
+        }
+        svg {
+            max-width: 100%;
+            max-height: 100%;
+            flex-shrink: 0;
+        }
+        .w-2 { width: 0.5rem; } .h-2 { height: 0.5rem; }
+        .w-4 { width: 1rem; } .h-4 { height: 1rem; }
+        .w-5 { width: 1.25rem; } .h-5 { height: 1.25rem; }
+        .w-6 { width: 1.5rem; } .h-6 { height: 1.5rem; }
+        .w-8 { width: 2rem; } .h-8 { height: 2rem; }
+        .w-9 { width: 2.25rem; } .h-9 { height: 2.25rem; }
+        .w-14 { width: 3.5rem; } .h-14 { height: 3.5rem; }
+        .min-w-0 { min-width: 0; } .min-h-0 { min-height: 0; }
         .hidden { display: none !important; }
         .flex { display: flex; }
         .flex-col { flex-direction: column; }
@@ -128,6 +198,7 @@
         }
         #properties-panel {
             top: calc(var(--header-bottom) + 6px);
+            max-height: calc(100% - var(--header-bottom) - var(--safe-bottom) - 16px);
             max-height: calc(100dvh - var(--header-bottom) - var(--safe-bottom) - 16px);
         }
         #launch-screen {
@@ -240,7 +311,7 @@
     </div>
 
     <!-- TOP TOOLBAR -->
-    <header class="min-h-[38px] sm:min-h-[44px] bg-white dark:bg-cad-panelDark border-b border-slate-200 dark:border-cad-borderDark flex flex-nowrap items-stretch sm:items-center justify-between gap-0 sm:gap-1 py-0 sm:py-1 z-30 shadow-sm shrink-0 overflow-hidden sm:overflow-visible no-scrollbar">
+    <header class="min-h-[38px] sm:min-h-[44px] bg-white dark:bg-cad-panelDark border-b border-slate-200 dark:border-cad-borderDark flex flex-nowrap items-stretch sm:items-center justify-between gap-0 sm:gap-1 py-0 sm:py-1 z-30 shadow-sm shrink-0 overflow-x-auto overflow-y-hidden w-full max-w-full min-w-0 no-scrollbar">
         <div class="flex flex-[2] sm:flex-none items-stretch sm:items-center gap-0 sm:gap-1 shrink-0">
             <button id="btn-toggle-sidebar" type="button" title="Toggle Resources Palette" class="hdr-btn flex-1 sm:flex-none px-0 sm:px-1.5 flex items-center justify-center rounded-none sm:rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-800 dark:text-slate-100 transition active:scale-95">
                 <svg class="w-5 h-5 sm:w-5 sm:h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/></svg>
@@ -374,7 +445,7 @@
     </header>
 
     <!-- MAIN WORKSPACE AREA -->
-    <div class="flex-1 flex relative overflow-hidden">
+    <div id="workspace-area" class="flex-1 flex relative overflow-hidden min-w-0 min-h-0">
 
         <!-- LEFT SIDEBAR: RESOURCES PALETTE -->
         <aside id="left-sidebar" class="hidden w-[82vw] max-w-[300px] sm:w-72 bg-white dark:bg-cad-panelDark border-r border-slate-200 dark:border-cad-borderDark flex-col z-20 transition-all duration-200 shrink-0 absolute md:static h-full shadow-2xl md:shadow-none">
@@ -395,8 +466,8 @@
         </aside>
 
         <!-- CENTER INTERACTIVE CAD CANVAS -->
-        <main class="flex-1 relative overflow-hidden bg-cad-bgLight dark:bg-cad-bgDark" id="canvas-wrapper">
-            <canvas id="cad-canvas" class="block w-full h-full touch-none"></canvas>
+        <main class="flex-1 relative overflow-hidden min-w-0 min-h-0 bg-cad-bgLight dark:bg-cad-bgDark" id="canvas-wrapper">
+            <canvas id="cad-canvas" class="block absolute inset-0 w-full h-full touch-none"></canvas>
 
             <!-- LIVE MULTIMETER / VOLTAGE PROBE TOOLTIP -->
             <div id="live-probe-hud" class="hidden absolute bottom-14 right-3 z-30 bg-slate-950/95 backdrop-blur-md text-white px-3.5 py-2.5 rounded-2xl shadow-2xl border border-emerald-500/50 pointer-events-none max-w-[260px] text-xs font-mono space-y-1">
@@ -5674,8 +5745,9 @@ function fitSchematicToScreen() {
     const canvas = document.getElementById('cad-canvas');
     if (!canvas) return;
     const dpr = window.devicePixelRatio || 1;
-    const vw = canvas.width / dpr;
-    const vh = canvas.height / dpr;
+    const rect = canvas.getBoundingClientRect();
+    const vw = rect.width > 0 ? rect.width : (canvas.width / dpr);
+    const vh = rect.height > 0 ? rect.height : (canvas.height / dpr);
 
     if (state.components.length === 0 && state.wires.length === 0) {
         state.view = { x: 80, y: 60, zoom: 1.0 };
@@ -6898,10 +6970,18 @@ function resizeCanvas() {
     const wrapper = document.getElementById('canvas-wrapper');
     const canvas = document.getElementById('cad-canvas');
     if (!wrapper || !canvas) return;
-    const dpr = window.devicePixelRatio || 1;
+    const dpr = Math.max(1, window.devicePixelRatio || 1);
     const rect = wrapper.getBoundingClientRect();
-    canvas.width = Math.max(1, Math.floor(rect.width * dpr));
-    canvas.height = Math.max(1, Math.floor(rect.height * dpr));
+    const cssW = Math.max(1, Math.floor(rect.width || wrapper.clientWidth || window.innerWidth));
+    const cssH = Math.max(1, Math.floor(rect.height || wrapper.clientHeight || window.innerHeight));
+    const targetW = Math.max(1, Math.floor(cssW * dpr));
+    const targetH = Math.max(1, Math.floor(cssH * dpr));
+    canvas.style.width = `${cssW}px`;
+    canvas.style.height = `${cssH}px`;
+    if (canvas.width !== targetW || canvas.height !== targetH) {
+        canvas.width = targetW;
+        canvas.height = targetH;
+    }
     render();
 }
 
@@ -6918,6 +6998,13 @@ window.addEventListener('load', () => {
     window.addEventListener('orientationchange', () => setTimeout(resizeCanvas, 120));
     if (window.visualViewport) {
         window.visualViewport.addEventListener('resize', resizeCanvas);
+    }
+    if (typeof ResizeObserver === 'function') {
+        const cw = document.getElementById('canvas-wrapper');
+        if (cw) {
+            const ro = new ResizeObserver(() => resizeCanvas());
+            ro.observe(cw);
+        }
     }
 
     document.getElementById('btn-toggle-sidebar').addEventListener('click', (e) => {
